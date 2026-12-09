@@ -1,3 +1,4 @@
+import asyncio
 import random
 import sys
 import pygame
@@ -25,7 +26,6 @@ CARD_BACK_BLUE = (35, 85, 165)
 FONT_LARGE = pygame.font.SysFont("arial", 36, bold=True)
 FONT_MEDIUM = pygame.font.SysFont("arial", 24, bold=True)
 FONT_CARD = pygame.font.SysFont("arial", 22, bold=True)
-FONT_SMALL = pygame.font.SysFont("arial", 18)
 
 # Card definitions
 SUITS = ["♠", "♥", "♦", "♣"]
@@ -55,7 +55,6 @@ def calculate_hand_value(hand):
         else:
             value += int(rank)
 
-    # Adjust Aces from 11 to 1 if hand busts
     while value > 21 and aces:
         value -= 10
         aces -= 1
@@ -98,20 +97,17 @@ def draw_card(surface, card, x, y, hidden=False):
         pygame.draw.rect(surface, WHITE, inner_rect, width=1, border_radius=4)
         return
 
-    # Card face
     pygame.draw.rect(surface, WHITE, rect, border_radius=8)
     pygame.draw.rect(surface, BLACK, rect, width=2, border_radius=8)
 
     rank, suit = card
     color = RED if suit in ["♥", "♦"] else BLACK
 
-    # Top-left rank & suit
     rank_surf = FONT_CARD.render(rank, True, color)
     suit_surf = FONT_CARD.render(suit, True, color)
     surface.blit(rank_surf, (x + 8, y + 6))
     surface.blit(suit_surf, (x + 8, y + 28))
 
-    # Center suit
     center_suit = FONT_LARGE.render(suit, True, color)
     center_rect = center_suit.get_rect(center=rect.center)
     surface.blit(center_suit, center_rect)
@@ -128,7 +124,6 @@ class BlackjackGame:
         self.losses = 0
         self.ties = 0
 
-        # Buttons
         self.hit_btn = Button(260, 550, 160, 50, "HIT", GOLD, (255, 220, 110))
         self.stand_btn = Button(480, 550, 160, 50, "STAND", GRAY, WHITE)
         self.again_btn = Button(350, 550, 200, 50, "PLAY AGAIN", GOLD, (255, 220, 110))
@@ -144,7 +139,6 @@ class BlackjackGame:
         self.game_over = False
         self.message = ""
 
-        # Check immediate Blackjack
         player_val = calculate_hand_value(self.player_hand)
         dealer_val = calculate_hand_value(self.dealer_hand)
         if player_val == 21 or dealer_val == 21:
@@ -170,7 +164,6 @@ class BlackjackGame:
     def stand(self):
         if not self.game_over:
             self.game_over = True
-            # Dealer draws until reaching 17 or higher
             while calculate_hand_value(self.dealer_hand) < 17:
                 self.dealer_hand.append(self.deck.deal())
 
@@ -193,7 +186,6 @@ class BlackjackGame:
     def draw(self, surface):
         surface.fill(FELT_GREEN)
 
-        # Header & Scoreboard
         pygame.draw.rect(surface, DARK_GREEN, (0, 0, WIDTH, 60))
         title_surf = FONT_MEDIUM.render("BLACKJACK", True, GOLD)
         surface.blit(title_surf, (25, 16))
@@ -202,7 +194,6 @@ class BlackjackGame:
         score_surf = FONT_MEDIUM.render(score_text, True, WHITE)
         surface.blit(score_surf, (WIDTH - score_surf.get_width() - 25, 16))
 
-        # Dealer Section
         dealer_score = calculate_hand_value(self.dealer_hand) if self.game_over else "?"
         dealer_label = FONT_MEDIUM.render(f"Dealer's Hand: {dealer_score}", True, WHITE)
         surface.blit(dealer_label, (80, 90))
@@ -211,7 +202,6 @@ class BlackjackGame:
             hide_card = (i == 1 and not self.game_over)
             draw_card(surface, card, 80 + i * 105, 130, hidden=hide_card)
 
-        # Player Section
         player_score = calculate_hand_value(self.player_hand)
         player_label = FONT_MEDIUM.render(f"Your Hand: {player_score}", True, WHITE)
         surface.blit(player_label, (80, 310))
@@ -219,13 +209,11 @@ class BlackjackGame:
         for i, card in enumerate(self.player_hand):
             draw_card(surface, card, 80 + i * 105, 350, hidden=False)
 
-        # Outcome Message
         if self.message:
             msg_surf = FONT_LARGE.render(self.message, True, GOLD)
             msg_rect = msg_surf.get_rect(center=(WIDTH // 2, 510))
             surface.blit(msg_surf, msg_rect)
 
-        # Action Buttons
         if not self.game_over:
             self.hit_btn.draw(surface)
             self.stand_btn.draw(surface)
@@ -233,7 +221,7 @@ class BlackjackGame:
             self.again_btn.draw(surface)
 
 
-def main():
+async def main():
     game = BlackjackGame()
 
     while True:
@@ -254,7 +242,8 @@ def main():
         game.draw(SCREEN)
         pygame.display.flip()
         CLOCK.tick(60)
+        await asyncio.sleep(0)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
