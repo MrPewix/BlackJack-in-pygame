@@ -26,9 +26,10 @@ CARD_BACK_BLUE = (35, 85, 165)
 FONT_LARGE = pygame.font.SysFont("arial", 36, bold=True)
 FONT_MEDIUM = pygame.font.SysFont("arial", 24, bold=True)
 FONT_CARD = pygame.font.SysFont("arial", 22, bold=True)
+FONT_SMALL_SUIT = pygame.font.SysFont("arial", 14, bold=True)
 
-# Card definitions
-SUITS = ["♠", "♥", "♦", "♣"]
+# Card definitions (using suit names for shape rendering)
+SUITS = ["SPADE", "HEART", "DIAMOND", "CLUB"]
 RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
 
 
@@ -86,6 +87,33 @@ class Button:
         )
 
 
+def draw_suit_shape(surface, suit, cx, cy, size, color):
+    if suit == "DIAMOND":
+        pts = [(cx, cy - size), (cx + size, cy), (cx, cy + size), (cx - size, cy)]
+        pygame.draw.polygon(surface, color, pts)
+    elif suit == "SPADE":
+        top_pts = [(cx, cy - size), (cx + size, cy + size // 4), (cx - size, cy + size // 4)]
+        pygame.draw.polygon(surface, color, top_pts)
+        pygame.draw.circle(surface, color, (cx - size // 3, cy + size // 4), size // 3)
+        pygame.draw.circle(surface, color, (cx + size // 3, cy + size // 4), size // 3)
+        pygame.draw.rect(surface, color, (cx - size // 6, cy + size // 4, size // 3, size // 2))
+    elif suit == "HEART":
+        pygame.draw.circle(surface, color, (cx - size // 3, cy - size // 4), size // 3)
+        pygame.draw.circle(surface, color, (cx + size // 3, cy - size // 4), size // 3)
+        bot_pts = [
+            (cx - int(size * 0.65), cy - size // 6),
+            (cx + int(size * 0.65), cy - size // 6),
+            (cx, cy + size),
+        ]
+        pygame.draw.polygon(surface, color, bot_pts)
+    elif suit == "CLUB":
+        r = size // 3
+        pygame.draw.circle(surface, color, (cx, cy - r), r)
+        pygame.draw.circle(surface, color, (cx - r, cy + r // 2), r)
+        pygame.draw.circle(surface, color, (cx + r, cy + r // 2), r)
+        pygame.draw.rect(surface, color, (cx - size // 6, cy + r // 2, size // 3, size // 2))
+
+
 def draw_card(surface, card, x, y, hidden=False):
     card_w, card_h = 90, 130
     rect = pygame.Rect(x, y, card_w, card_h)
@@ -97,20 +125,24 @@ def draw_card(surface, card, x, y, hidden=False):
         pygame.draw.rect(surface, WHITE, inner_rect, width=1, border_radius=4)
         return
 
+    # Card face
     pygame.draw.rect(surface, WHITE, rect, border_radius=8)
     pygame.draw.rect(surface, BLACK, rect, width=2, border_radius=8)
 
     rank, suit = card
-    color = RED if suit in ["♥", "♦"] else BLACK
+    color = RED if suit in ["HEART", "DIAMOND"] else BLACK
 
+    # Top-left rank & small suit shape
     rank_surf = FONT_CARD.render(rank, True, color)
-    suit_surf = FONT_CARD.render(suit, True, color)
     surface.blit(rank_surf, (x + 8, y + 6))
-    surface.blit(suit_surf, (x + 8, y + 28))
+    draw_suit_shape(surface, suit, x + 17, y + 40, 8, color)
 
-    center_suit = FONT_LARGE.render(suit, True, color)
-    center_rect = center_suit.get_rect(center=rect.center)
-    surface.blit(center_suit, center_rect)
+    # Center suit shape
+    draw_suit_shape(surface, suit, rect.centerx, rect.centery + 4, 22, color)
+
+    # Bottom-right suit label for quick reading
+    suit_tag = FONT_SMALL_SUIT.render(suit[0], True, color)
+    surface.blit(suit_tag, (x + card_w - 18, y + card_h - 22))
 
 
 class BlackjackGame:
